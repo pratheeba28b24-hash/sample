@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>G0094: Road Planner</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="game-shell">
+    <header id="hud">
+      <div class="hud-group">
+        <span class="hud-label">Level</span>
+        <span id="hud-level" class="hud-value">1 / 2</span>
+      </div>
+      <div class="hud-group">
+        <span class="hud-label">Connected</span>
+        <span id="hud-connected" class="hud-value">0 / 0</span>
+      </div>
+      <div class="hud-group">
+        <span class="hud-label">Cost / Budget</span>
+        <span id="hud-cost" class="hud-value">$0 / $0</span>
+      </div>
+      <div class="hud-group">
+        <span class="hud-label">Score</span>
+        <span id="hud-score" class="hud-value">0</span>
+      </div>
+      <div class="hud-group">
+        <span class="hud-label">Timer</span>
+        <span id="hud-timer" class="hud-value">--</span>
+      </div>
+      <div class="hud-actions">
+        <button id="btn-undo" type="button">Undo</button>
+        <button id="btn-restart" type="button">Restart</button>
+      </div>
+    </header>
+
+    <main id="canvas-wrap">
+      <canvas id="gameCanvas" width="960" height="540"></canvas>
+
+      <div id="overlay" class="overlay hidden" role="dialog" aria-live="polite">
+        <div class="overlay-card">
+          <h2 id="overlay-title">Road Planner</h2>
+          <p id="overlay-message">Connect all settlements with minimal cost.</p>
+          <div class="overlay-buttons">
+            <button id="btn-overlay-primary" type="button">Start</button>
+            <button id="btn-overlay-secondary" type="button" class="secondary hidden">Restart</button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <footer id="status-bar">
+      <span id="status-hint">Click a settlement, then another settlement to build a road. Right-click a road (or click Undo) to remove it.</span>
+    </footer>
+  </div>
+
+  <script src="levels.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
