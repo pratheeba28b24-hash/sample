@@ -18,10 +18,13 @@
   const btnRestart = document.getElementById("btn-restart");
 
   const titleScreen = document.getElementById("title-screen");
+  const levelSelectScreen = document.getElementById("level-select-screen");
+  const levelGrid = document.getElementById("level-grid");
   const instructionsScreen = document.getElementById("instructions-screen");
   const exitScreen = document.getElementById("exit-screen");
 
   const btnPlay = document.getElementById("btn-play");
+  const btnLevelsBack = document.getElementById("btn-levels-back");
   const btnInstructions = document.getElementById("btn-instructions");
   const btnExit = document.getElementById("btn-exit");
   const btnInstructionsBack = document.getElementById("btn-instructions-back");
@@ -58,8 +61,29 @@
 
   const SETTLEMENT_RADIUS = 22;
 
+  const PROGRESS_KEY = "road_planner_progress_v1";
+
+  function loadProgress() {
+    try {
+      const raw = localStorage.getItem(PROGRESS_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed.completed === "object") {
+          return parsed;
+        }
+      }
+    } catch (_) {}
+    return { completed: {} };
+  }
+
+  function saveProgress() {
+    try {
+      localStorage.setItem(PROGRESS_KEY, JSON.stringify(state.progress));
+    } catch (_) {}
+  }
+
   const state = {
-    mode: "title", // title | playing | level_complete | win | lose
+    mode: "title", // title | level_select | instructions | exit | playing | level_complete | win | lose
     levelIndex: 0,
     level: null,
     roads: [], // { a: id, b: id, cost: number }
@@ -71,8 +95,53 @@
     totalCost: 0,
     score: 0,
     lastTimestamp: 0,
-    pulse: 0
+    pulse: 0,
+    progress: loadProgress()
   };
+
+  function isLevelUnlocked(index) {
+    if (index === 0) return true;
+    const prevId = LEVELS[index - 1].id;
+    return Boolean(state.progress.completed[prevId]);
+  }
+
+  function renderLevelSelect() {
+    levelGrid.innerHTML = "";
+    LEVELS.forEach((lvl, idx) => {
+      const unlocked = isLevelUnlocked(idx);
+      const best = state.progress.completed[lvl.id];
+      const isCompleted = Boolean(best);
+
+      const card = document.createElement("button");
+      card.type = "button";
+      card.className = "level-card" + (unlocked ? "" : " locked") + (isCompleted ? " completed" : "");
+      card.disabled = !unlocked;
+
+      const diffClass = `diff-${lvl.difficulty.toLowerCase()}`;
+      const timerText = lvl.timeLimit ? `${lvl.timeLimit}s timer` : "No timer";
+      const statusText = !unlocked
+        ? `🔒 Complete Level ${LEVELS[idx - 1].id} to unlock`
+        : isCompleted
+          ? `✔ Completed • Best $${best.bestCost}`
+          : "▶ Play Level";
+
+      card.innerHTML = `
+        <div class="level-card-top">
+          <span class="level-num">Level ${lvl.id}</span>
+          <span class="diff-badge ${diffClass}">${lvl.difficulty}</span>
+        </div>
+        <div class="level-name">${lvl.name}</div>
+        <div class="level-meta">${lvl.settlements.length} settlements &bull; $${lvl.budget} budget &bull; ${timerText}</div>
+        <div class="level-status">${statusText}</div>
+      `;
+
+      if (unlocked) {
+        card.addEventListener("click", () => loadLevel(idx, idx === 0));
+      }
+
+      levelGrid.appendChild(card);
+    });
+  }
 
   function cloneObstacles(list) {
     return list.map((o) => ({ ...o }));
@@ -80,8 +149,12 @@
 
   function setActiveScreen(screenName) {
     titleScreen.classList.toggle("is-hidden", screenName !== "title");
+    levelSelectScreen.classList.toggle("is-hidden", screenName !== "level_select");
     instructionsScreen.classList.toggle("is-hidden", screenName !== "instructions");
     exitScreen.classList.toggle("is-hidden", screenName !== "exit");
+    if (screenName === "level_select") {
+      renderLevelSelect();
+    }
   }
 
   function loadLevel(index, resetScore = false) {
@@ -232,21 +305,38 @@
       const timeBonus = state.timeRemaining ? Math.round(state.timeRemaining * 5) : 0;
       state.score += Math.max(100, savings + timeBonus);
 
+      // Save level completion & best cost
+      const prev = state.progress.completed[state.level.id];
+      if (!prev || state.totalCost < prev.bestCost) {
+        state.progress.completed[state.level.id] = { bestCost: state.totalCost };
+      }
+      saveProgress();
+
       if (state.levelIndex < LEVELS.length - 1) {
         state.mode = "level_complete";
         showOverlay(
           "Level Complete!",
-          `Connected all ${total} settlements for $${state.totalCost} (Budget: $${state.level.budget}). Savings + Bonus: +${Math.max(100, savings + timeBonus)} pts.`,
+          `Connected all ${total} settlements for $${state.totalCost} (Budget: $${state.level.budget}). Next level unlocked!`,
           "Next Level",
           () => loadLevel(state.levelIndex + 1, false),
-          "Replay",
-          () => loadLevel(state.levelIndex, false)
+          "Level Select",
+          () => {
+            hideOverlay();
+            state.mode = "level_select";
+            setActiveScreen("level_select");
+          }
         );
       } else {
         state.mode = "win";
         showOverlay(
           "You Win!",
-          `All levels complete! Final Score: ${state.score}. You mastered Road Planner.`,
+          `All ${LEVELS.length} levels complete! Final Score: ${state.score}. You mastered Road Planner.`,
+          "Level Select",
+          () => {
+            hideOverlay();
+            state.mode = "level_select";
+            setActiveScreen("level_select");
+          },
           "Play Again",
           () => loadLevel(0, true)
         );
@@ -385,7 +475,14 @@
     setStatus("Returned to title screen.");
   });
 
-  btnPlay.addEventListener("click", () => loadLevel(0, true));
+  btnPlay.addEventListener("click", () => {
+    state.mode = "level_select";
+    setActiveScreen("level_select");
+  });
+  btnLevelsBack.addEventListener("click", () => {
+    state.mode = "title";
+    setActiveScreen("title");
+  });
   btnInstructions.addEventListener("click", () => {
     state.mode = "instructions";
     setActiveScreen("instructions");
@@ -398,7 +495,10 @@
     state.mode = "title";
     setActiveScreen("title");
   });
-  btnInstructionsPlay.addEventListener("click", () => loadLevel(0, true));
+  btnInstructionsPlay.addEventListener("click", () => {
+    state.mode = "level_select";
+    setActiveScreen("level_select");
+  });
   btnExitReturn.addEventListener("click", () => {
     state.mode = "title";
     setActiveScreen("title");
@@ -663,7 +763,7 @@
 
   function render() {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    if (state.mode === "title" || state.mode === "instructions" || state.mode === "exit") {
+    if (state.mode === "title" || state.mode === "level_select" || state.mode === "instructions" || state.mode === "exit") {
       drawMenuBackground();
       return;
     }
