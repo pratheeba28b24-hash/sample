@@ -12,14 +12,49 @@
   const hudTimer = document.getElementById("hud-timer");
   const statusHint = document.getElementById("status-hint");
 
-  // Buttons & Overlay
+  // Buttons & Screens
+  const btnMenu = document.getElementById("btn-menu");
   const btnUndo = document.getElementById("btn-undo");
   const btnRestart = document.getElementById("btn-restart");
+
+  const titleScreen = document.getElementById("title-screen");
+  const instructionsScreen = document.getElementById("instructions-screen");
+  const exitScreen = document.getElementById("exit-screen");
+
+  const btnPlay = document.getElementById("btn-play");
+  const btnInstructions = document.getElementById("btn-instructions");
+  const btnExit = document.getElementById("btn-exit");
+  const btnInstructionsBack = document.getElementById("btn-instructions-back");
+  const btnInstructionsPlay = document.getElementById("btn-instructions-play");
+  const btnExitReturn = document.getElementById("btn-exit-return");
+
   const overlay = document.getElementById("overlay");
   const overlayTitle = document.getElementById("overlay-title");
   const overlayMessage = document.getElementById("overlay-message");
   const btnOverlayPrimary = document.getElementById("btn-overlay-primary");
   const btnOverlaySecondary = document.getElementById("btn-overlay-secondary");
+
+  // Animated background network for the title screen
+  const bgNodes = [
+    { x: 95, y: 110 },
+    { x: 240, y: 70 },
+    { x: 180, y: 260 },
+    { x: 110, y: 430 },
+    { x: 320, y: 390 },
+    { x: 470, y: 95 },
+    { x: 520, y: 270 },
+    { x: 490, y: 460 },
+    { x: 690, y: 115 },
+    { x: 740, y: 320 },
+    { x: 660, y: 445 },
+    { x: 865, y: 145 },
+    { x: 870, y: 405 }
+  ];
+  const bgEdges = [
+    [0, 1], [0, 2], [1, 5], [2, 3], [2, 4], [3, 4],
+    [1, 2], [4, 6], [4, 7], [5, 6], [5, 8], [6, 8],
+    [6, 9], [7, 10], [8, 11], [8, 9], [9, 10], [9, 12], [11, 12], [10, 12]
+  ];
 
   const SETTLEMENT_RADIUS = 22;
 
@@ -43,6 +78,12 @@
     return list.map((o) => ({ ...o }));
   }
 
+  function setActiveScreen(screenName) {
+    titleScreen.classList.toggle("is-hidden", screenName !== "title");
+    instructionsScreen.classList.toggle("is-hidden", screenName !== "instructions");
+    exitScreen.classList.toggle("is-hidden", screenName !== "exit");
+  }
+
   function loadLevel(index, resetScore = false) {
     state.levelIndex = index;
     state.level = LEVELS[index];
@@ -54,6 +95,7 @@
     state.timeRemaining = state.level.timeLimit;
     if (resetScore) state.score = 0;
     state.mode = "playing";
+    setActiveScreen(null);
     hideOverlay();
     setStatus(`Level ${state.level.id}: ${state.level.name} — ${state.level.description}`);
     updateHUD();
@@ -336,6 +378,32 @@
 
   canvas.addEventListener("contextmenu", (e) => e.preventDefault());
 
+  btnMenu.addEventListener("click", () => {
+    hideOverlay();
+    state.mode = "title";
+    setActiveScreen("title");
+    setStatus("Returned to title screen.");
+  });
+
+  btnPlay.addEventListener("click", () => loadLevel(0, true));
+  btnInstructions.addEventListener("click", () => {
+    state.mode = "instructions";
+    setActiveScreen("instructions");
+  });
+  btnExit.addEventListener("click", () => {
+    state.mode = "exit";
+    setActiveScreen("exit");
+  });
+  btnInstructionsBack.addEventListener("click", () => {
+    state.mode = "title";
+    setActiveScreen("title");
+  });
+  btnInstructionsPlay.addEventListener("click", () => loadLevel(0, true));
+  btnExitReturn.addEventListener("click", () => {
+    state.mode = "title";
+    setActiveScreen("title");
+  });
+
   btnUndo.addEventListener("click", () => {
     if (state.mode !== "playing" || state.roads.length === 0) return;
     state.roads.pop();
@@ -518,8 +586,87 @@
     }
   }
 
+  function drawMenuBackground() {
+    const grad = ctx.createRadialGradient(
+      canvas.width * 0.5,
+      canvas.height * 0.45,
+      60,
+      canvas.width * 0.5,
+      canvas.height * 0.5,
+      canvas.width * 0.65
+    );
+    grad.addColorStop(0, "#1d324d");
+    grad.addColorStop(1, "#0d1626");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Subtle topographic rings
+    ctx.strokeStyle = "rgba(56, 189, 248, 0.06)";
+    ctx.lineWidth = 1.5;
+    for (let r = 80; r <= 420; r += 65) {
+      ctx.beginPath();
+      ctx.ellipse(canvas.width * 0.5, canvas.height * 0.5, r * 1.45, r * 0.85, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    drawGrid();
+
+    // Animated dashed roads
+    bgEdges.forEach(([i, j], idx) => {
+      const a = bgNodes[i];
+      const b = bgNodes[j];
+
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.16)";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.stroke();
+
+      ctx.strokeStyle = "rgba(250, 204, 21, 0.42)";
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([8, 12]);
+      ctx.lineDashOffset = -state.pulse * 8 + idx * 5;
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Moving light pulse along road
+      const t = (state.pulse * 0.12 + idx * 0.17) % 1;
+      const px = a.x + (b.x - a.x) * t;
+      const py = a.y + (b.y - a.y) * t;
+      ctx.beginPath();
+      ctx.arc(px, py, 3.2, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(253, 224, 71, 0.85)";
+      ctx.fill();
+    });
+
+    // Settlement beacons
+    bgNodes.forEach((n, idx) => {
+      const glow = 10 + Math.sin(state.pulse + idx) * 3;
+      ctx.beginPath();
+      ctx.arc(n.x, n.y, glow, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(56, 189, 248, 0.12)";
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(n.x, n.y, 6, 0, Math.PI * 2);
+      ctx.fillStyle = "#0f172a";
+      ctx.fill();
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    });
+  }
+
   function render() {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if (state.mode === "title" || state.mode === "instructions" || state.mode === "exit") {
+      drawMenuBackground();
+      return;
+    }
     drawGrid();
     if (!state.level) return;
     drawObstacles();
@@ -541,12 +688,8 @@
   // Boot
   state.level = LEVELS[0];
   state.obstacles = cloneObstacles(LEVELS[0].obstacles);
+  state.mode = "title";
+  setActiveScreen("title");
   updateHUD();
-  showOverlay(
-    "G0094: Road Planner",
-    "Strategically build roads connecting all settlements with minimal cost across 2 levels.",
-    "Start Game",
-    () => loadLevel(0, true)
-  );
   requestAnimationFrame(loop);
 })();

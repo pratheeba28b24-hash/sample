@@ -30,6 +30,7 @@
         <span id="hud-timer" class="hud-value">--</span>
       </div>
       <div class="hud-actions">
+        <button id="btn-menu" type="button" class="secondary">Menu</button>
         <button id="btn-undo" type="button">Undo</button>
         <button id="btn-restart" type="button">Restart</button>
       </div>
@@ -38,6 +39,73 @@
     <main id="canvas-wrap">
       <canvas id="gameCanvas" width="960" height="540"></canvas>
 
+      <!-- Title Screen -->
+      <section id="title-screen" class="screen" aria-label="Title Screen">
+        <div class="menu-card title-card">
+          <div class="eyebrow">G0094 &bull; Strategy</div>
+          <h1 class="game-title">Road <span>Planner</span></h1>
+          <p class="game-subtitle">Build efficient routes connecting every settlement with minimal cost.</p>
+          <div class="menu-buttons">
+            <button id="btn-play" type="button" class="btn-primary btn-lg">Play</button>
+            <button id="btn-instructions" type="button" class="btn-secondary btn-lg">Instructions</button>
+            <button id="btn-exit" type="button" class="btn-ghost btn-lg">Exit</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Instructions Screen -->
+      <section id="instructions-screen" class="screen is-hidden" aria-label="Instructions">
+        <div class="menu-card instructions-card">
+          <h2>How to Play</h2>
+          <div class="instructions-grid">
+            <div class="instruction-item">
+              <span class="step-badge">1</span>
+              <div>
+                <strong>Select Settlements</strong>
+                <p>Click a settlement, then click another to construct a road between them.</p>
+              </div>
+            </div>
+            <div class="instruction-item">
+              <span class="step-badge">2</span>
+              <div>
+                <strong>Minimize Cost</strong>
+                <p>Shorter roads cost less. Connect all settlements without exceeding the budget.</p>
+              </div>
+            </div>
+            <div class="instruction-item">
+              <span class="step-badge">3</span>
+              <div>
+                <strong>Avoid Obstacles</strong>
+                <p>Static ridges and shifting hazards in Level 2 block roads—plan around them.</p>
+              </div>
+            </div>
+            <div class="instruction-item">
+              <span class="step-badge">4</span>
+              <div>
+                <strong>Edit &amp; Beat the Clock</strong>
+                <p>Right-click a road or press <em>Undo</em> to remove it. Watch the timer in Level 2.</p>
+              </div>
+            </div>
+          </div>
+          <div class="menu-buttons row">
+            <button id="btn-instructions-back" type="button" class="btn-secondary">Back</button>
+            <button id="btn-instructions-play" type="button" class="btn-primary">Play Now</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Exit Screen -->
+      <section id="exit-screen" class="screen is-hidden" aria-label="Exit Screen">
+        <div class="menu-card">
+          <h2>Thanks for Playing!</h2>
+          <p class="game-subtitle">You can close this browser tab, or return to the Road Planner title screen.</p>
+          <div class="menu-buttons">
+            <button id="btn-exit-return" type="button" class="btn-primary btn-lg">Return to Title</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- In-game Level Complete / Win / Lose Overlay -->
       <div id="overlay" class="overlay hidden" role="dialog" aria-live="polite">
         <div class="overlay-card">
           <h2 id="overlay-title">Road Planner</h2>
